@@ -1,0 +1,80 @@
+Risk-free rate (3-month T-bill): 4.28%; dividend yield: 1.20%
+
+============================================================================
+SECTION 1. Real implied volatility of SPY options, 2026-12-17 (spot 696.15)
+============================================================================
+Options kept after cleaning: 1003 on 8 expiries
+     7 days: ATM IV 20.2%, IV(95%) - IV(105%) =  11.6 vol points
+    22 days: ATM IV 21.4%, IV(95%) - IV(105%) =   9.3 vol points
+    43 days: ATM IV 19.6%, IV(95%) - IV(105%) =   6.6 vol points
+    71 days: ATM IV 20.0%, IV(95%) - IV(105%) =   8.4 vol points
+   120 days: ATM IV 20.0%, IV(95%) - IV(105%) =   5.4 vol points
+   182 days: ATM IV 19.9%, IV(95%) - IV(105%) =   3.8 vol points
+   274 days: ATM IV 21.2%, IV(95%) - IV(105%) =   2.8 vol points
+   365 days: ATM IV 20.9%, IV(95%) - IV(105%) =   2.3 vol points
+  Spread of implied vols across all options: 14.0% ... 74.8%
+=> With one constant sigma Black-Scholes cannot match all these prices (paper, section 1).
+
+============================================================================
+SECTION 2. Calibrating the models of the paper to the real surface
+============================================================================
+Black-Scholes        RMSE all 10.67 | <=45 days 13.60 | >45 days  5.89 vol pts
+                     sigma=0.178
+Merton (jumps)       RMSE all  2.43 | <=45 days  2.66 | >45 days  2.16 vol pts
+                     sigma=0.135, lam=0.943, mu_j=-0.133, delta=0.117
+Heston (SV)          RMSE all  3.16 | <=45 days  4.30 | >45 days  0.86 vol pts
+                     v0=0.0624, kappa=14.6, theta=0.0507, xi=2.62, rho=-0.715
+Bates (SV + jumps)   RMSE all  0.93 | <=45 days  1.07 | >45 days  0.73 vol pts
+                     v0=0.0488, kappa=7.68, theta=0.0383, xi=1.24, rho=-0.741, lam=0.0927, mu_j=-0.278, delta=0.262
+
+Best model for short maturities: Bates (SV + jumps); for long maturities: Bates (SV + jumps)
+Heston correlation rho = -0.72, vol of vol = 2.62 (the paper: SV needs a strongly negative rho to produce the skew)
+Paper's expectations: jumps help short maturities, SV helps the term structure,
+SV + jumps fits best. Compare with the numbers above.
+
+============================================================================
+SECTION 2.3. Dupire local volatility built from the (smoothed) real surface
+============================================================================
+Raw quotes are too noisy to differentiate twice, so the calibrated Bates surface is
+used as a smooth interpolation of the real prices before applying Dupire's formula.
+Monte Carlo with local vol vs real quotes, 71 days, 191 options:
+  RMSE 0.96 vol pts, max |error| 3.80 vol pts
+    Strike  Market IV  Local vol
+     530.0     36.98%     37.56%
+     657.0     25.08%     24.49%
+     690.0     20.76%     20.98%
+     722.0     17.06%     17.69%
+     753.0     15.31%     15.43%
+     785.0     14.94%     14.97%
+     870.0     17.35%     19.33%
+=> Local vol reproduces today's prices (its strength in the paper). Its weakness, the
+   dynamics of the surface, cannot be seen in one snapshot; see section 3.
+
+============================================================================
+SECTION 3. Real dynamics of implied volatility (CBOE VIX indices)
+============================================================================
+VIX close peak in autumn 2008: 80.9 on 2008-11-20 (paper cites 80.6 on 2008-10-27)
+VIX close range 2007-2026: 9.1 ... 82.7, median 17.5
+Correlation of S&P 500 daily returns with VIX changes, whole sample: -0.82
+  2008 crisis (Sep 2008 - Mar 2009): -0.86
+  COVID crash (Feb - Apr 2020): -0.80
+=> Negative, as the paper's rho < 0 requires: the 'leverage effect' behind the skew.
+
+PCA of daily changes of the VIX term structure (VIX9D, VIX, VIX3M, VIX6M, VIX1Y), 2011-01-03 to 2026-12-16, 4011 days:
+  PC1 (level): 95.4%
+  PC2 (slope): 3.6%
+  PC3 (curvature): 0.5%
+  First 2: 99.0%; first 3: 99.6% (paper: 2-3 factors explain 60-95% of the surface)
+  Note: this is the maturity dimension only; the strike dimension needs a history of
+  full option surfaces, which free sources do not provide.
+============================================================================
+SECTION 4. Synthesis table of the paper, with the numbers from real data
+============================================================================
+Model               RMSE <=45 days, vol pts       RMSE >45 days, vol pts        
+--------------------------------------------------------------------------------
+Black-Scholes       13.60                         5.89                          
+Merton (jumps)      2.66                          2.16                          
+Heston (SV)         4.30                          0.86                          
+Bates (SV + jumps)  1.07                          0.73                          
+Local volatility    reprices quotes with RMSE 0.96                              
+Market models       corr(return, dVIX) = -0.82; 2 PCA factors = 99% of VIX term-structure moves
